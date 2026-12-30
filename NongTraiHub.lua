@@ -64,7 +64,7 @@ local SEED_LIST = {
 "Pie",
 "Apple",
 "Coconut",
-"Mango",
+"Hạt giống thông"
 }
 local Handlers = {
 	buy_seed = function()
