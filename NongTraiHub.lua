@@ -29,24 +29,44 @@ local function trackConn(conn)
 end
 
 -- Khung xu ly logic tung chuc nang (thay bang Remote/path thuc te cua game neu can)
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local scannedRemotes = false
+
+local function dumpRemotesOnce()
+	if scannedRemotes then return end
+	scannedRemotes = true
+	print("--- DANH SACH REMOTE TRONG REPLICATEDSTORAGE ---")
+	for _, v in ipairs(ReplicatedStorage:GetDescendants()) do
+		if v:IsA("RemoteEvent") or v:IsA("RemoteFunction") then
+			print(v.ClassName, v:GetFullName())
+		end
+	end
+end
+
 local Handlers = {
 	buy_seed = function()
-		-- Vi du: tim Remote mua hat giong trong ReplicatedStorage va FireServer/InvokeServer
+		dumpRemotesOnce()
+		warn("[Handlers] buy_seed chua gan Remote")
 	end,
 	plant_crop = function()
-		-- Vi du: chon hat giong va trong vao plot trong
+		dumpRemotesOnce()
+		warn("[Handlers] plant_crop chua gan Remote")
 	end,
 	harvest_crop = function()
-		-- Vi du: thu hoach cay da chin
+		dumpRemotesOnce()
+		warn("[Handlers] harvest_crop chua gan Remote")
 	end,
 	clear_dead = function()
-		-- Vi du: xoa/thu gom cay chet
+		dumpRemotesOnce()
+		warn("[Handlers] clear_dead chua gan Remote")
 	end,
 	claim_market = function()
-		-- Vi du: nhan hang/tien o cho
+		dumpRemotesOnce()
+		warn("[Handlers] claim_market chua gan Remote")
 	end,
 	check_market = function()
-		-- Vi du: kiem tra hang ton/gia o cho
+		dumpRemotesOnce()
+		warn("[Handlers] check_market chua gan Remote")
 	end,
 }
 
