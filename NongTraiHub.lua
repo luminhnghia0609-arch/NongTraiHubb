@@ -60,7 +60,12 @@ local function safeCall(name, ...)
 	end
 	return res
 end
-
+local SEED_LIST = {
+"Pie",
+"Apple",
+"Coconut",
+"Mango",
+}
 local Handlers = {
 	buy_seed = function()
 		local unpackFn = table.unpack or unpack
