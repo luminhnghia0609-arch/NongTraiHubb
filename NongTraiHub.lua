@@ -30,43 +30,57 @@ end
 
 -- Khung xu ly logic tung chuc nang (thay bang Remote/path thuc te cua game neu can)
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local scannedRemotes = false
 
-local function dumpRemotesOnce()
-	if scannedRemotes then return end
-	scannedRemotes = true
-	print("--- DANH SACH REMOTE TRONG REPLICATEDSTORAGE ---")
+local function findRemote(name)
 	for _, v in ipairs(ReplicatedStorage:GetDescendants()) do
-		if v:IsA("RemoteEvent") or v:IsA("RemoteFunction") then
-			print(v.ClassName, v:GetFullName())
+		if v.Name == name and (v:IsA("RemoteEvent") or v:IsA("RemoteFunction")) then
+			return v
 		end
 	end
+	return nil
+end
+
+local function safeCall(name, ...)
+	local r = findRemote(name)
+	if not r then
+		warn("[NongTraiHub] Khong tim thay Remote:", name)
+		return nil
+	end
+	local args = {...}
+	local ok, res = pcall(function()
+		if r:IsA("RemoteFunction") then
+			return r:InvokeServer(table.unpack(args))
+		else
+			r:FireServer(table.unpack(args))
+			return true
+		end
+	end)
+	if not ok then
+		warn("[NongTraiHub] Loi goi", name, res)
+	end
+	return res
 end
 
 local Handlers = {
 	buy_seed = function()
-		dumpRemotesOnce()
-		warn("[Handlers] buy_seed chua gan Remote")
+		safeCall("BuySeed")
 	end,
 	plant_crop = function()
-		dumpRemotesOnce()
-		warn("[Handlers] plant_crop chua gan Remote")
+		safeCall("PlantTree")
 	end,
 	harvest_crop = function()
-		dumpRemotesOnce()
-		warn("[Handlers] harvest_crop chua gan Remote")
+		safeCall("SellAll")
 	end,
 	clear_dead = function()
-		dumpRemotesOnce()
-		warn("[Handlers] clear_dead chua gan Remote")
+		safeCall("CollectDeadTree")
 	end,
 	claim_market = function()
-		dumpRemotesOnce()
-		warn("[Handlers] claim_market chua gan Remote")
+		safeCall("Claim")
+		safeCall("ClaimRequestReward")
+		safeCall("ClaimCompletionReward")
 	end,
 	check_market = function()
-		dumpRemotesOnce()
-		warn("[Handlers] check_market chua gan Remote")
+		safeCall("OpenMarketStands")
 	end,
 }
 
