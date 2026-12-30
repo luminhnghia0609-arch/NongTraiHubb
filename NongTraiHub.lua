@@ -63,42 +63,102 @@ end
 
 local Handlers = {
 	buy_seed = function()
-		local seeds = {"Oak", "Oak Seed", "Hat giong soi", "Seed_1", 1}
-		local patterns = {
-			function(s) return safeCall("BuySeed", s) end,
-			function(s) return safeCall("BuySeed", s, 1) end,
-			function(s) return safeCall("BuySeed", {Seed = s, Amount = 1}) end,
-			function() return safeCall("BuySeed") end,
-		}
+		local unpackFn = table.unpack or unpack
+		local Players = game:GetService("Players")
+		local ReplicatedStorage = game:GetService("ReplicatedStorage")
+		local lp = Players.LocalPlayer
+
+		local seeds, seen = {}, {}
+		local function addSeed(val)
+			if type(val) == "string" and val ~= "" and not seen[val] then
+				seen[val] = true
+				table.insert(seeds, val)
+			end
+		end
+
+		for _, container in ipairs({lp and lp:FindFirstChild("Backpack"), lp and lp.Character}) do
+			if container then
+				for _, tool in ipairs(container:GetChildren()) do
+					if tool:IsA("Tool") then
+						addSeed(tool.Name)
+						addSeed(tool:GetAttribute("Seed"))
+						addSeed(tool:GetAttribute("SeedName"))
+					end
+				end
+			end
+		end
+
+		for _, d in ipairs(ReplicatedStorage:GetDescendants()) do
+			if d:IsA("StringValue") and string.find(string.lower(d.Name), "seed") then
+				addSeed(d.Value)
+			end
+		end
+
+		for _, fallback in ipairs({"Oak", "Oak Seed", "oak", "Seed_1", "1"}) do
+			addSeed(fallback)
+		end
+
 		for _, s in ipairs(seeds) do
-			for _, fn in ipairs(patterns) do
-				local res = fn(s)
-				if res ~= nil and res ~= false then
+			local attempts = {
+				{"BuySeed", s},
+				{"BuySeed", s, 1},
+				{"BuySeed", 1, s},
+				{"BuySeed", {Seed = s, Amount = 1}},
+				{"BuySeed", {name = s, amount = 1}},
+			}
+			for _, callArgs in ipairs(attempts) do
+				local ok, res = pcall(safeCall, unpackFn(callArgs))
+				if ok and res ~= nil and res ~= false then
+					warn("[NongTraiHub] BuySeed OK voi:", s)
 					return res
 				end
 			end
 		end
+
+		warn("[NongTraiHub] BuySeed chua khop. Seeds:", table.concat(seeds, ", "))
 	end,
 	plant_crop = function()
+		local unpackFn = table.unpack or unpack
 		local lp = game:GetService("Players").LocalPlayer
 		local char = lp and lp.Character
 		local root = char and char:FindFirstChild("HumanoidRootPart")
+		local cf = root and root.CFrame
 		local pos = root and root.Position
 		local plot = safeCall("GetMyPlot")
 
-		local candidates = {
-			function() return safeCall("PlantTree") end,
-			function() return pos and safeCall("PlantTree", pos) end,
-			function() return plot and safeCall("PlantTree", plot) end,
-			function() return (plot and pos) and safeCall("PlantTree", plot, pos) end,
-			function() return pos and safeCall("PlantTree", "Oak", pos) end,
-		}
-		for _, fn in ipairs(candidates) do
-			local res = fn()
-			if res ~= nil and res ~= false then
-				return res
+		local equippedName
+		if char then
+			for _, child in ipairs(char:GetChildren()) do
+				if child:IsA("Tool") then
+					equippedName = child.Name
+					break
+				end
 			end
 		end
+
+		local calls = {
+			{"PlantTree"},
+			equippedName and {"PlantTree", equippedName} or nil,
+			pos and {"PlantTree", pos} or nil,
+			cf and {"PlantTree", cf} or nil,
+			plot and {"PlantTree", plot} or nil,
+			(plot and pos) and {"PlantTree", plot, pos} or nil,
+			(plot and cf) and {"PlantTree", plot, cf} or nil,
+			(equippedName and pos) and {"PlantTree", equippedName, pos} or nil,
+			(equippedName and cf) and {"PlantTree", equippedName, cf} or nil,
+		}
+
+		for _, callArgs in ipairs(calls) do
+			if callArgs then
+				local ok, res = pcall(safeCall, unpackFn(callArgs))
+				if ok and res ~= nil and res ~= false then
+					warn("[NongTraiHub] PlantTree OK voi:", tostring(callArgs[2]))
+					return res
+				end
+			end
+		end
+
+		warn("[NongTraiHub] PlantTree chua khop. Tool:", tostring(equippedName), "Plot:", tostring(plot))
 	end,
 	harvest_crop = function()
 		safeCall("SellAll")
