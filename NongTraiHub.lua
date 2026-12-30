@@ -63,10 +63,42 @@ end
 
 local Handlers = {
 	buy_seed = function()
-		safeCall("BuySeed")
+		local seeds = {"Oak", "Oak Seed", "Hat giong soi", "Seed_1", 1}
+		local patterns = {
+			function(s) return safeCall("BuySeed", s) end,
+			function(s) return safeCall("BuySeed", s, 1) end,
+			function(s) return safeCall("BuySeed", {Seed = s, Amount = 1}) end,
+			function() return safeCall("BuySeed") end,
+		}
+		for _, s in ipairs(seeds) do
+			for _, fn in ipairs(patterns) do
+				local res = fn(s)
+				if res ~= nil and res ~= false then
+					return res
+				end
+			end
+		end
 	end,
 	plant_crop = function()
-		safeCall("PlantTree")
+		local lp = game:GetService("Players").LocalPlayer
+		local char = lp and lp.Character
+		local root = char and char:FindFirstChild("HumanoidRootPart")
+		local pos = root and root.Position
+		local plot = safeCall("GetMyPlot")
+
+		local candidates = {
+			function() return safeCall("PlantTree") end,
+			function() return pos and safeCall("PlantTree", pos) end,
+			function() return plot and safeCall("PlantTree", plot) end,
+			function() return (plot and pos) and safeCall("PlantTree", plot, pos) end,
+			function() return pos and safeCall("PlantTree", "Oak", pos) end,
+		}
+		for _, fn in ipairs(candidates) do
+			local res = fn()
+			if res ~= nil and res ~= false then
+				return res
+			end
+		end
 	end,
 	harvest_crop = function()
 		safeCall("SellAll")
